@@ -2,15 +2,16 @@ package server
 
 import (
 	"context"
-	"github.com/gin-gonic/gin"
-	"github.com/spf13/viper"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 
 	"github.com/zhashkevych/go-clean-architecture/auth"
 	"github.com/zhashkevych/go-clean-architecture/bookmark"
@@ -21,6 +22,7 @@ import (
 	bmhttp "github.com/zhashkevych/go-clean-architecture/bookmark/delivery/http"
 	bmmongo "github.com/zhashkevych/go-clean-architecture/bookmark/repository/mongo"
 	bmusecase "github.com/zhashkevych/go-clean-architecture/bookmark/usecase"
+	"github.com/zhashkevych/go-clean-architecture/pkg/requestid"
 )
 
 type App struct {
@@ -51,6 +53,7 @@ func (a *App) Run(port string) error {
 	// Init gin handler
 	router := gin.Default()
 	router.Use(
+		requestid.Middleware(),
 		gin.Recovery(),
 		gin.Logger(),
 	)

@@ -1,12 +1,14 @@
 package http
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"github.com/zhashkevych/go-clean-architecture/auth"
 	"github.com/zhashkevych/go-clean-architecture/bookmark"
 	"github.com/zhashkevych/go-clean-architecture/models"
-	"net/http"
-	"strings"
+	"github.com/zhashkevych/go-clean-architecture/pkg/httputil"
 )
 
 type Bookmark struct {
@@ -35,14 +37,14 @@ type createInput struct {
 func (h *Handler) Create(c *gin.Context) {
 	inp := new(createInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.CreateBookmark(c.Request.Context(), user, inp.URL, inp.Title, inp.Tags); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -58,7 +60,7 @@ func (h *Handler) Get(c *gin.Context) {
 
 	bms, err := h.useCase.GetBookmarks(c.Request.Context(), user)
 	if err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -72,7 +74,7 @@ func (h *Handler) GetByTags(c *gin.Context) {
 
 	tagsParam := c.Query("tags")
 	if tagsParam == "" {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Missing tags parameter")
 		return
 	}
 
@@ -80,7 +82,7 @@ func (h *Handler) GetByTags(c *gin.Context) {
 
 	bms, err := h.useCase.GetBookmarksByTags(c.Request.Context(), user, tags)
 	if err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -96,14 +98,14 @@ type deleteInput struct {
 func (h *Handler) Delete(c *gin.Context) {
 	inp := new(deleteInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.DeleteBookmark(c.Request.Context(), user, inp.ID); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -118,14 +120,14 @@ type updateTagsInput struct {
 func (h *Handler) UpdateTags(c *gin.Context) {
 	inp := new(updateTagsInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.UpdateBookmarkTags(c.Request.Context(), user, inp.ID, inp.Tags); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -140,14 +142,14 @@ type mergeTagsInput struct {
 func (h *Handler) MergeTags(c *gin.Context) {
 	inp := new(mergeTagsInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.MergeTags(c.Request.Context(), user, inp.FromTag, inp.ToTag); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -162,14 +164,14 @@ type batchTagsInput struct {
 func (h *Handler) BatchAddTags(c *gin.Context) {
 	inp := new(batchTagsInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.BatchAddTags(c.Request.Context(), user, inp.BookmarkIDs, inp.Tags); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -179,14 +181,14 @@ func (h *Handler) BatchAddTags(c *gin.Context) {
 func (h *Handler) BatchRemoveTags(c *gin.Context) {
 	inp := new(batchTagsInput)
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	user := c.MustGet(auth.CtxUserKey).(*models.User)
 
 	if err := h.useCase.BatchRemoveTags(c.Request.Context(), user, inp.BookmarkIDs, inp.Tags); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -202,7 +204,7 @@ func (h *Handler) GetAllTags(c *gin.Context) {
 
 	tags, err := h.useCase.GetAllTags(c.Request.Context(), user)
 	if err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 

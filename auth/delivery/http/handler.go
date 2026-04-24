@@ -1,9 +1,11 @@
 package http
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/zhashkevych/go-clean-architecture/auth"
-	"net/http"
+	"github.com/zhashkevych/go-clean-architecture/pkg/httputil"
 )
 
 type Handler struct {
@@ -25,12 +27,12 @@ func (h *Handler) SignUp(c *gin.Context) {
 	inp := new(signInput)
 
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	if err := h.useCase.SignUp(c.Request.Context(), inp.Username, inp.Password); err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 
@@ -45,18 +47,13 @@ func (h *Handler) SignIn(c *gin.Context) {
 	inp := new(signInput)
 
 	if err := c.BindJSON(inp); err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		httputil.HandleBadRequest(c, "Invalid request body")
 		return
 	}
 
 	token, err := h.useCase.SignIn(c.Request.Context(), inp.Username, inp.Password)
 	if err != nil {
-		if err == auth.ErrUserNotFound {
-			c.AbortWithStatus(http.StatusUnauthorized)
-			return
-		}
-
-		c.AbortWithStatus(http.StatusInternalServerError)
+		httputil.HandleError(c, err)
 		return
 	}
 

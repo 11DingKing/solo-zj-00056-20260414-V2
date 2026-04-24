@@ -1,10 +1,12 @@
 package http
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"github.com/zhashkevych/go-clean-architecture/auth"
-	"net/http"
-	"strings"
+	"github.com/zhashkevych/go-clean-architecture/pkg/errors"
+	"github.com/zhashkevych/go-clean-architecture/pkg/httputil"
 )
 
 type AuthMiddleware struct {
@@ -20,29 +22,31 @@ func NewAuthMiddleware(usecase auth.UseCase) gin.HandlerFunc {
 func (m *AuthMiddleware) Handle(c *gin.Context) {
 	authHeader := c.GetHeader("Authorization")
 	if authHeader == "" {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		err := errors.NewUnauthorized("Missing authorization header")
+		httputil.HandleError(c, err)
+		c.Abort()
 		return
 	}
 
 	headerParts := strings.Split(authHeader, " ")
 	if len(headerParts) != 2 {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		err := errors.NewUnauthorized("Invalid authorization header format")
+		httputil.HandleError(c, err)
+		c.Abort()
 		return
 	}
 
 	if headerParts[0] != "Bearer" {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		err := errors.NewUnauthorized("Invalid authorization scheme")
+		httputil.HandleError(c, err)
+		c.Abort()
 		return
 	}
 
 	user, err := m.usecase.ParseToken(c.Request.Context(), headerParts[1])
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err == auth.ErrInvalidAccessToken {
-			status = http.StatusUnauthorized
-		}
-
-		c.AbortWithStatus(status)
+		httputil.HandleError(c, err)
+		c.Abort()
 		return
 	}
 
