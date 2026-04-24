@@ -18,7 +18,7 @@ func Middleware() gin.HandlerFunc {
 		}
 
 		c.Set(CTXRequestID, requestID)
-		c.Header(RequestIDHeader, requestID)
+		c.Writer.Header().Set(RequestIDHeader, requestID)
 
 		c.Next()
 	}

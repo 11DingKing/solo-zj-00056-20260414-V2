@@ -5,7 +5,10 @@ import (
 	"github.com/zhashkevych/go-clean-architecture/models"
 )
 
-const CtxUserKey = "user"
+const (
+	CtxUserKey   = "user"
+	CtxUserIDKey = "user_id"
+)
 
 type UseCase interface {
 	SignUp(ctx context.Context, username, password string) error

@@ -3,6 +3,7 @@ package httputil
 import (
 	"log"
 	"net/http"
+	"runtime"
 
 	"github.com/gin-gonic/gin"
 	"github.com/zhashkevych/go-clean-architecture/auth"
@@ -32,7 +33,8 @@ func HandleError(c *gin.Context, err error) {
 		return
 	}
 
-	logError("INTERNAL_ERROR", requestID, userID, string(errors.InternalError), err.Error(), "")
+	stackTrace := captureStackTrace()
+	logError("INTERNAL_ERROR", requestID, userID, string(errors.InternalError), err.Error(), stackTrace)
 
 	c.JSON(http.StatusInternalServerError, ErrorResponse{
 		ErrorCode: string(errors.InternalError),
@@ -44,8 +46,9 @@ func HandleError(c *gin.Context, err error) {
 func HandleBadRequest(c *gin.Context, message string) {
 	requestID := requestid.GetRequestID(c)
 	userID := getUserID(c)
+	stackTrace := captureStackTrace()
 
-	logError("BAD_REQUEST", requestID, userID, string(errors.BadRequest), message, "")
+	logError("BAD_REQUEST", requestID, userID, string(errors.BadRequest), message, stackTrace)
 
 	c.JSON(http.StatusBadRequest, ErrorResponse{
 		ErrorCode: string(errors.BadRequest),
@@ -67,6 +70,12 @@ func logError(errorType, requestID, userID, errorCode, message, stackTrace strin
 }
 
 func getUserID(c *gin.Context) string {
+	if userIDValue, exists := c.Get(auth.CtxUserIDKey); exists {
+		if userID, ok := userIDValue.(string); ok {
+			return userID
+		}
+	}
+
 	userValue, exists := c.Get(auth.CtxUserKey)
 	if !exists {
 		return ""
@@ -78,6 +87,12 @@ func getUserID(c *gin.Context) string {
 	}
 
 	return user.ID
+}
+
+func captureStackTrace() string {
+	buf := make([]byte, 4096)
+	n := runtime.Stack(buf, false)
+	return string(buf[:n])
 }
 
 func escapeJSON(s string) string {

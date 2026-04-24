@@ -51,4 +51,5 @@ func (m *AuthMiddleware) Handle(c *gin.Context) {
 	}
 
 	c.Set(auth.CtxUserKey, user)
+	c.Set(auth.CtxUserIDKey, user.ID)
 }
